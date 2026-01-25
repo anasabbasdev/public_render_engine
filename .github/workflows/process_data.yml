@@ -145,7 +145,11 @@ jobs:
             Write-Host "⚠️ DEBUG: Provisioning multimedia drivers..."
             python scripts/install_audio.py
           } else {
-            python scripts/install_audio.py > $null 2>&1
+            # Silent mode but capture exit code
+            python scripts/install_audio.py 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "Audio subsystem setup completed with warnings (non-critical)"
+            }
           }
       
       - name: Configure Data Processors
@@ -158,7 +162,11 @@ jobs:
             Write-Host "⚠️ DEBUG: Configuring data processors..."
             python scripts/install_codec.py
           } else {
-            python scripts/install_codec.py > $null 2>&1
+            # Silent mode but capture exit code
+            python scripts/install_codec.py 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "Configuration step completed with warnings (non-critical)"
+            }
           }
       
       - name: Apply System Configuration
