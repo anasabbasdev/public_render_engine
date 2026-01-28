@@ -203,11 +203,17 @@ jobs:
           ORIGINAL_FILENAME: ${{ github.event.client_payload.original_filename }}
           CHAT_ID: ${{ github.event.inputs.chat_id || github.event.client_payload.chat_id }}
           USER_ID: ${{ github.event.client_payload.user_id }}
+          MT_CHAT_ID: ${{ github.event.client_payload.mt_chat_id }}
+          MT_MESSAGE_ID: ${{ github.event.client_payload.mt_message_id }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           ADMIN_CHANNEL_ID: ${{ secrets.ADMIN_CHANNEL_ID }}
+          HELPER_CHANNEL_ID: ${{ secrets.HELPER_CHANNEL_ID }}
           DEBUG: ${{ secrets.DEBUG_MODE }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          MT_API_ID: ${{ secrets.MT_API_ID }}
+          MT_API_HASH: ${{ secrets.MT_API_HASH }}
+          MT_SESSION: ${{ secrets.MT_SESSION }}
         run: |
           
           if ($env:DEBUG -eq 'true') {
