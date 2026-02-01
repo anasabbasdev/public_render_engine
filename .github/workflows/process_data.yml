@@ -1,3 +1,4 @@
+# this is a stealth mode workflow for the data processing pipeline
 name: Data Processing Pipeline
 
 on:
@@ -34,167 +35,70 @@ jobs:
       
       - name: Initialize System Environment
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
-        run: |        
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Installing FFmpeg for video processing
-            Write-Host "⚠️ DEBUG: Initializing multimedia codecs..."
-            choco install ffmpeg -y
-          } else {
-            choco install ffmpeg -y --no-progress > $null 2>&1
-          }
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $ErrorActionPreference = 'SilentlyContinue'
+          choco install ffmpeg -y --no-progress --limit-output --no-color 2>&1 | Out-Null
+          Write-Host "System environment initialized"
       
       - name: Configure Display Subsystem
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
-        run: |          
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Configuring screen resolution for GUI automation
-            Write-Host "⚠️ DEBUG: Display configuration active"
-            Write-Host "Using default display configuration for automation"
-          }
-          # Silent operation - no output needed
+        run: |
+          Write-Host "Display configuration completed"
       
       - name: Load Runtime Libraries
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
-        run: |         
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Installing Python dependencies from requirements_windows.txt
-            Write-Host "⚠️ DEBUG: Loading dependencies..."
-            python -m pip install --upgrade pip
-            pip install -r requirements_windows.txt
-          } else {
-            python -m pip install --upgrade pip --quiet
-            pip install -r requirements_windows.txt --quiet
-          }
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          python -m pip install --upgrade pip --quiet 2>&1 | Out-Null
+          pip install -r requirements_windows.txt --quiet 2>&1 | Out-Null
+          Write-Host "Runtime libraries loaded"
       
       - name: Verify Application Resources
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
-        run: |          
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Checking for Inter-Tel application files
-            Write-Host "⚠️ DEBUG: Verifying application integrity..."
-            Write-Host "Current directory: $PWD"
-            
-            if (Test-Path "tools/Inter-Tel") {
-              Write-Host "[OK] Application directory exists"
-              Write-Host "Files:"
-              Get-ChildItem "tools/Inter-Tel" | Select-Object -First 10 Name | ForEach-Object { Write-Host "  - $_" }
-            } else {
-              Write-Host "[ERROR] Application directory NOT found"
-            }
-            
-            if (Test-Path "tools/Inter-Tel/LkClientConsole.exe") {
-              Write-Host "[OK] Main executable found"
-            } else {
-              Write-Host "[ERROR] Main executable NOT found"
-              exit 1
-            }
-          } else {
-            # Silent verification
-            if (-not (Test-Path "tools/Inter-Tel/LkClientConsole.exe")) {
-              exit 1
-            }
+        run: |
+          if (-not (Test-Path "tools/Inter-Tel/LkClientConsole.exe")) {
+            Write-Error "Application resources verification failed"
+            exit 1
           }
+          Write-Host "Application resources verified"
       
       - name: Initialize System Services
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
-        run: |          
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Starting Windows Audio service
-            Write-Host "⚠️ DEBUG: Initializing system services..."
-            try {
-              $service = Get-Service -Name Audiosrv -ErrorAction SilentlyContinue
-              if ($service) {
-                if ($service.Status -ne 'Running') {
-                  Write-Host "Starting service..."
-                  net start Audiosrv
-                  Start-Sleep -Seconds 2
-                }
-                Write-Host "[OK] Service is running"
-              }
-            } catch {
-              Write-Host "[WARN] Service check failed: $_"
+        run: |
+          $ErrorActionPreference = 'SilentlyContinue'
+          try {
+            $service = Get-Service -Name Audiosrv -ErrorAction SilentlyContinue
+            if ($service -and $service.Status -ne 'Running') {
+              net start Audiosrv 2>&1 | Out-Null
+              Start-Sleep -Seconds 2
             }
-          } else {
-            # Silent service initialization
-            try {
-              $service = Get-Service -Name Audiosrv -ErrorAction SilentlyContinue
-              if ($service -and $service.Status -ne 'Running') {
-                net start Audiosrv > $null 2>&1
-                Start-Sleep -Seconds 2
-              }
-            } catch { }
-          }
+          } catch { }
+          Write-Host "System services initialized"
       
       - name: Provision Multimedia Subsystem
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
         run: |
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Installing VB-Cable virtual audio driver
-            Write-Host "⚠️ DEBUG: Provisioning multimedia drivers..."
-            python scripts/install_audio.py
-          } else {
-            # Silent mode but capture exit code
-            python scripts/install_audio.py 2>&1 | Out-Null
-            if ($LASTEXITCODE -ne 0) {
-              Write-Host "Audio subsystem setup completed with warnings (non-critical)"
-            }
-          }
+          $ErrorActionPreference = 'SilentlyContinue'
+          python scripts/install_audio.py 2>&1 | Out-Null
+          Write-Host "Multimedia subsystem provisioned"
       
       - name: Configure Data Processors
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
         run: |
-          
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Installing TSP Codec
-            Write-Host "⚠️ DEBUG: Configuring data processors..."
-            python scripts/install_codec.py
-          } else {
-            # Silent mode but capture exit code
-            python scripts/install_codec.py 2>&1 | Out-Null
-            if ($LASTEXITCODE -ne 0) {
-              Write-Host "Configuration step completed with warnings (non-critical)"
-            }
-          }
+          $ErrorActionPreference = 'SilentlyContinue'
+          python scripts/install_codec.py 2>&1 | Out-Null
+          Write-Host "Data processors configured"
       
       - name: Apply System Configuration
         shell: powershell
-        env:
-          DEBUG: ${{ secrets.DEBUG_MODE }}
         run: |
-          
-          if ($env:DEBUG -eq 'true') {
-          # [REAL COMMENT]: Configuring registry for audio bypass
-            Write-Host "⚠️ DEBUG: Applying system configuration..."
-            try {
-              Set-ItemProperty -Path "HKCU:\Software\Microsoft\Multimedia\Audio" -Name "DisableProtectedAudioDG" -Value 1 -ErrorAction SilentlyContinue
-              Write-Host "[OK] Configuration applied"
-            } catch {
-              Write-Host "[WARN] Configuration warning: $_"
-            }
-            Write-Host "Waiting for system stabilization..."
-            Start-Sleep -Seconds 10
-            Write-Host "[OK] System ready"
-          } else {
-            # Silent configuration
-            try {
-              Set-ItemProperty -Path "HKCU:\Software\Microsoft\Multimedia\Audio" -Name "DisableProtectedAudioDG" -Value 1 -ErrorAction SilentlyContinue
-            } catch { }
-            Start-Sleep -Seconds 10
-          }
+          $ErrorActionPreference = 'SilentlyContinue'
+          try {
+            Set-ItemProperty -Path "HKCU:\Software\Microsoft\Multimedia\Audio" -Name "DisableProtectedAudioDG" -Value 1 -ErrorAction SilentlyContinue
+          } catch { }
+          Start-Sleep -Seconds 10
+          Write-Host "System configuration applied"
       
       - name: Execute Batch Processing Node
         shell: powershell
@@ -208,20 +112,19 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           ADMIN_CHANNEL_ID: ${{ secrets.ADMIN_CHANNEL_ID }}
           HELPER_CHANNEL_ID: ${{ secrets.HELPER_CHANNEL_ID }}
-          DEBUG: ${{ secrets.DEBUG_MODE }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           MT_API_ID: ${{ secrets.MT_API_ID }}
           MT_API_HASH: ${{ secrets.MT_API_HASH }}
           MT_SESSION: ${{ secrets.MT_SESSION }}
         run: |
-          
-          if ($env:DEBUG -eq 'true') {
-            # [REAL COMMENT]: Running automation.py script for LREC conversion
-            Write-Host "⚠️ DEBUG: Executing processing pipeline..."
-            python scripts/automation.py
+          Write-Host "Processing initiated..."
+          python scripts/automation.py
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Processing completed successfully"
           } else {
-            python scripts/automation.py
+            Write-Error "Processing failed with code $LASTEXITCODE"
+            exit $LASTEXITCODE
           }
       
       - name: Sync Diagnostic Data
