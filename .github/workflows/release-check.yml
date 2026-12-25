@@ -1,0 +1,59 @@
+name: Request release checks
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: release-check
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'anasabbasdev/public_render_engine' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: private-check
+    steps:
+      - name: Request checks on the fixed release branch
+        shell: python
+        env:
+          CHECK_TARGET: ${{ secrets.CHECK_TARGET }}
+          CHECK_TOKEN: ${{ secrets.CHECK_TOKEN }}
+        run: |
+          import http.client
+          import os
+          import re
+          import sys
+
+          target = os.environ.get("CHECK_TARGET", "")
+          token = os.environ.get("CHECK_TOKEN", "")
+          if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}", target) or not token.strip():
+              sys.exit("Check configuration is missing or invalid.")
+          connection = http.client.HTTPSConnection("api.github.com", timeout=25)
+          try:
+              connection.request(
+                  "POST",
+                  f"/repos/anasabbasdev/{target}/actions/workflows/native-ci.yml/dispatches",
+                  body=b'{"ref":"main"}',
+                  headers={
+                      "User-Agent": "release-check",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": "application/json",
+                      "Authorization": "Bearer " + token,
+                      "X-GitHub-Api-Version": "2026-03-10",
+                  },
+              )
+              status = connection.getresponse().status
+          except (OSError, ValueError, UnicodeError, http.client.HTTPException):
+              sys.exit("Confirmation unavailable. Verify the destination before retrying.")
+          finally:
+              connection.close()
+          if status not in (200, 204):
+              sys.exit("Request rejected. Review the environment and destination workflow.")
+          print("Check requested. Verify its result in the destination repository.")
